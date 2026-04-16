@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANCOVA Explorer</title>
+<style>
+  :root {
+    --navy: #1B2A4A;
+    --deep-blue: #2D4A7A;
+    --teal: #1A8A7D;
+    --seafoam: #48B5A0;
+    --accent: #D97706;
+    --accent-light: #FEF3C7;
+    --bg: #F7F6F2;
+    --card: #FFFFFF;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text: #1E293B;
+    --text-mid: #475569;
+    --text-light: #94A3B8;
+    --red: #B91C1C;
+    --green: #059669;
+    --g0: #2D4A7A;
+    --g1: #D97706;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 14px; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px;
+    max-width: 1440px;
+    margin: 0 auto;
+    line-height: 1.45;
+  }
+
+  header {
+    margin-bottom: 20px;
+    padding: 22px 28px;
+    background: linear-gradient(135deg, var(--navy) 0%, var(--deep-blue) 100%);
+    color: white;
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::after {
+    content: "";
+    position: absolute;
+    right: -60px;
+    top: -60px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: var(--teal);
+    opacity: 0.18;
+  }
+
+  header h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    letter-spacing: -0.3px;
+  }
+
+  header p {
+    color: #CBD5E1;
+    font-size: 14px;
+    max-width: 780px;
+  }
+
+  main {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 16px;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .card {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    border: 1px solid var(--border);
+  }
+
+  .card h2 {
+    font-family: Georgia, serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--navy);
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.2px;
+  }
+
+  .card h2 .badge {
+    float: right;
+    font-family: -apple-system, sans-serif;
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding-top: 2px;
+  }
+
+  /* Sliders */
+  .slider-group { margin-bottom: 14px; }
+  .slider-group:last-child { margin-bottom: 0; }
+
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12.5px;
+    color: var(--text-mid);
+    margin-bottom: 4px;
+  }
+
+  .slider-label .name { font-weight: 500; }
+  .slider-label .value {
+    font-family: "SF Mono", Consolas, monospace;
+    color: var(--navy);
+    font-weight: 600;
+    font-size: 12px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 4px;
+    background: var(--border-strong);
+    border-radius: 2px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--teal);
+    cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+    transition: transform 0.1s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--teal); cursor: pointer;
+    border: 2px solid white;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  }
+
+  .slider-annot {
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 3px;
+    font-style: italic;
+  }
+
+  .slider-group.violated .slider-label .name::after {
+    content: " ⚠";
+    color: var(--accent);
+  }
+
+  .btn {
+    width: 100%;
+    padding: 9px 12px;
+    background: var(--navy);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: var(--deep-blue); }
+  .btn.secondary {
+    background: white;
+    color: var(--navy);
+    border: 1px solid var(--border-strong);
+  }
+  .btn.secondary:hover { background: var(--bg); }
+
+  .preset-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset-btn {
+    padding: 7px 6px;
+    font-size: 11.5px;
+    background: white;
+    border: 1px solid var(--border-strong);
+    color: var(--text-mid);
+    border-radius: 5px;
+    cursor: pointer;
+    text-align: left;
+    font-weight: 500;
+    transition: all 0.15s;
+    line-height: 1.2;
+  }
+  .preset-btn:hover {
+    background: var(--navy);
+    color: white;
+    border-color: var(--navy);
+  }
+
+  /* SVG viz */
+  .viz-container {
+    width: 100%;
+    overflow-x: auto;
+  }
+  svg { display: block; width: 100%; height: auto; }
+
+  .legend {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-mid);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .swatch {
+    width: 14px; height: 10px; border-radius: 2px;
+    display: inline-block;
+  }
+  .swatch-line {
+    width: 18px; height: 2px;
+    display: inline-block;
+  }
+  .swatch-line.dashed {
+    background: repeating-linear-gradient(to right, currentColor, currentColor 3px, transparent 3px, transparent 6px);
+    height: 2px;
+  }
+
+  /* Stats table */
+  .stats-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .stats-table th, .stats-table td {
+    padding: 7px 8px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats-table th {
+    background: var(--bg);
+    color: var(--text-mid);
+    font-weight: 600;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--border-strong);
+  }
+  .stats-table td:first-child, .stats-table th:first-child {
+    text-align: left;
+  }
+  .stats-table tr.section td {
+    background: var(--navy);
+    color: white;
+    font-weight: 600;
+    text-align: left;
+    font-size: 11.5px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+  .stats-table tr.section td.ancova { background: var(--teal); }
+  .stats-table tr.section td.interaction { background: var(--accent); }
+  .stats-table .sig { color: var(--green); font-weight: 600; }
+  .stats-table .ns { color: var(--text-light); }
+
+  /* Alerts */
+  .alert {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    margin-top: 10px;
+    display: none;
+    border-left: 3px solid;
+  }
+  .alert.active { display: block; }
+  .alert.warn {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: #78350F;
+  }
+  .alert.info {
+    background: #E0F2FE;
+    border-color: #0284C7;
+    color: #075985;
+  }
+
+  /* Narrative panel */
+  .narrative {
+    font-size: 12.5px;
+    color: var(--text-mid);
+    line-height: 1.5;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: 6px;
+    margin-top: 10px;
+    border-left: 3px solid var(--seafoam);
+  }
+  .narrative strong { color: var(--navy); }
+
+  /* Reference footer */
+  footer {
+    margin-top: 20px;
+    padding: 16px 20px;
+    font-size: 12px;
+    color: var(--text-light);
+    text-align: center;
+  }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+  }
+
+  /* Scatter plot specific */
+  .axis-line { stroke: var(--border-strong); stroke-width: 1; }
+  .grid-line { stroke: var(--border); stroke-width: 0.5; stroke-dasharray: 2,2; }
+  .axis-label { fill: var(--text-mid); font-size: 11px; font-family: sans-serif; }
+  .axis-title { fill: var(--text-mid); font-size: 12px; font-weight: 600; font-family: sans-serif; }
+
+  details { margin-top: 12px; }
+  details summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--teal);
+    font-weight: 500;
+    padding: 4px 0;
+  }
+  details summary:hover { color: var(--navy); }
+  details .details-content {
+    padding: 10px 0 4px;
+    font-size: 12.5px;
+    color: var(--text-mid);
+    line-height: 1.5;
+  }
+  details .details-content p { margin-bottom: 8px; }
+
+  /* Instructional text */
+  .section-intro {
+    font-size: 12.5px;
+    color: var(--text-mid);
+    line-height: 1.5;
+    margin-bottom: 12px;
+    padding: 0;
+  }
+  .section-intro strong { color: var(--navy); }
+
+  .preset-desc {
+    font-size: 11px;
+    color: var(--text-light);
+    margin-top: 1px;
+    line-height: 1.3;
+  }
+
+  .try-this {
+    font-size: 12px;
+    color: var(--teal);
+    background: #E6F7F4;
+    padding: 8px 10px;
+    border-radius: 5px;
+    margin-top: 10px;
+    line-height: 1.4;
+  }
+  .try-this::before {
+    content: "💡 Try this: ";
+    font-weight: 600;
+  }
+
+  .concept-box {
+    font-size: 12.5px;
+    color: var(--text-mid);
+    background: var(--bg);
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-top: 10px;
+    border-left: 3px solid var(--deep-blue);
+    line-height: 1.5;
+  }
+  .concept-box strong { color: var(--navy); }
+
+  .param-intro {
+    font-size: 12px;
+    color: var(--text-mid);
+    line-height: 1.4;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--border);
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ANCOVA Explorer</h1>
+  <p>This tool simulates a two-group experiment where one continuous covariate is measured alongside the outcome. Use the sliders on the left to set the <em>true population parameters</em>, and watch how the scatter plot, variance decomposition, adjusted means, and inferential tests respond in real time. The goal is to build intuition for how ANCOVA works as an extension of ANOVA and regression within the General Linear Model framework — and to see what happens when its assumptions break.</p>
+</header>
+
+<main>
+  <!-- LEFT: Controls -->
+  <div class="column">
+    <div class="card">
+      <h2>Quick Scenarios <span class="badge">presets</span></h2>
+      <div class="section-intro">Start here. Each preset configures the sliders to demonstrate a specific ANCOVA property. Click one, examine all four panels on the right, then try adjusting sliders to see what changes.</div>
+      <div class="preset-grid">
+        <button class="preset-btn" data-preset="ideal">Ideal ANCOVA<div class="preset-desc">Strong covariate, assumptions met — see how ANCOVA boosts power over ANOVA</div></button>
+        <button class="preset-btn" data-preset="weak">Weak covariate<div class="preset-desc">Covariate barely predicts Y — ANCOVA gives little advantage</div></button>
+        <button class="preset-btn" data-preset="confound">Confounded groups<div class="preset-desc">Groups differ on covariate — raw and adjusted means diverge</div></button>
+        <button class="preset-btn" data-preset="hetero">Heterogeneous slopes<div class="preset-desc">Slopes differ across groups — the core ANCOVA assumption breaks</div></button>
+        <button class="preset-btn" data-preset="null">Null effect<div class="preset-desc">No true treatment — watch Type I error rates</div></button>
+        <button class="preset-btn" data-preset="pure">Pure ANOVA<div class="preset-desc">Covariate slope = 0 — ANCOVA degenerates to ANOVA</div></button>
+      </div>
+      <button class="btn" id="regenerate">Regenerate sample</button>
+      <div style="font-size:11px; color:var(--text-light); margin-top:6px; text-align:center;">Same parameters, new random draw — observe sampling variability</div>
+    </div>
+
+    <div class="card">
+      <h2>Parameters <span class="badge">true values</span></h2>
+      <div class="param-intro">These control the <strong>true data-generating process</strong> (the population). The sliders set the real parameter values — the statistics on the right are <em>sample estimates</em> of these values, subject to sampling error. The gap between what you set here and what the analysis recovers is the essence of statistical inference.</div>
+
+      <div class="slider-group" id="sg-treatment">
+        <div class="slider-label">
+          <span class="name">Treatment effect (Δ in Y)</span>
+          <span class="value" id="v-treatment">1.5</span>
+        </div>
+        <input type="range" id="s-treatment" min="-5" max="5" step="0.25" value="1.5">
+        <div class="slider-annot">True mean difference between groups on Y, holding the covariate constant. This is the effect ANCOVA is trying to detect.</div>
+      </div>
+
+      <div class="slider-group" id="sg-slope">
+        <div class="slider-label">
+          <span class="name">Covariate slope (b₁)</span>
+          <span class="value" id="v-slope">1.5</span>
+        </div>
+        <input type="range" id="s-slope" min="0" max="3" step="0.1" value="1.5">
+        <div class="slider-annot">How strongly the covariate predicts Y. Higher values → covariate absorbs more error variance → bigger ANCOVA advantage.</div>
+      </div>
+
+      <div class="slider-group" id="sg-hetero">
+        <div class="slider-label">
+          <span class="name">Slope heterogeneity</span>
+          <span class="value" id="v-hetero">0.0</span>
+        </div>
+        <input type="range" id="s-hetero" min="-2" max="2" step="0.1" value="0">
+        <div class="slider-annot">How much the covariate–Y slope differs between groups. Zero = parallel lines (assumption met). Non-zero = interaction.</div>
+      </div>
+
+      <div class="slider-group" id="sg-covdiff">
+        <div class="slider-label">
+          <span class="name">Covariate mean difference</span>
+          <span class="value" id="v-covdiff">0.0</span>
+        </div>
+        <input type="range" id="s-covdiff" min="-2" max="2" step="0.1" value="0">
+        <div class="slider-annot">How much the two groups differ on the covariate at baseline. Zero = groups are balanced (independence assumption met).</div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label">
+          <span class="name">Residual noise (σ)</span>
+          <span class="value" id="v-noise">2.0</span>
+        </div>
+        <input type="range" id="s-noise" min="0.3" max="5" step="0.1" value="2.0">
+        <div class="slider-annot">Within-group error SD. Larger σ → more scatter → harder to detect effects. Try comparing small vs. large noise with the same treatment effect.</div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label">
+          <span class="name">Sample size per group</span>
+          <span class="value" id="v-n">30</span>
+        </div>
+        <input type="range" id="s-n" min="10" max="150" step="5" value="30">
+        <div class="slider-annot">Equal n per group. Increase this to see standard errors shrink and p-values stabilize — a direct demonstration of statistical power.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Assumption Checks</h2>
+      <div class="section-intro">These alerts fire when the <em>sample data</em> show a statistically significant violation of each ANCOVA-specific assumption. Remember: ANCOVA shares the standard ANOVA assumptions (normality, independence of observations, homogeneity of variance) but adds two of its own. The alerts below test those two additional assumptions live.</div>
+      <div id="alert-hetero" class="alert warn">
+        <strong>Homogeneity of slopes violated.</strong>
+        <span id="hetero-detail"></span>
+      </div>
+      <div id="alert-covdiff" class="alert warn">
+        <strong>IV and covariate are not independent.</strong>
+        <span id="covdiff-detail"></span>
+      </div>
+      <div id="alert-ok" class="alert info active">
+        All ANCOVA-specific assumptions are consistent with the current parameters. Interaction term is non-significant and groups do not differ meaningfully on the covariate.
+      </div>
+      <div class="try-this">Set both assumption sliders to 0, then click "Regenerate" several times. Occasionally an alert will fire even though the true parameter is zero — that's a Type I error in assumption testing, and it's worth discussing with your students.</div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Visualizations -->
+  <div class="column">
+
+    <div class="card">
+      <h2>Scatter Plot <span class="badge">covariate × outcome, by group</span></h2>
+      <div class="section-intro"><strong>What this shows:</strong> Each dot is one participant, plotted by their covariate value (X-axis) and outcome (Y-axis), colored by group. Two sets of regression lines are overlaid: <strong>dashed lines</strong> are the separate per-group OLS fits (free to have different slopes), while <strong>solid lines</strong> are the ANCOVA-model fits (forced parallel under the homogeneity-of-slopes assumption). The vertical <span style="color:var(--accent)">orange dashed line</span> marks the grand mean of the covariate (X̄) — the point at which ANCOVA computes the adjusted means. The <strong>Δ annotation</strong> shows the adjusted group difference at X̄.</div>
+      <div class="viz-container">
+        <svg id="scatter-svg" viewBox="0 0 640 400"></svg>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="swatch" style="background:var(--g0)"></span>Group 0 (control)</div>
+        <div class="legend-item"><span class="swatch" style="background:var(--g1)"></span>Group 1 (treatment)</div>
+        <div class="legend-item" style="color:var(--g0)"><span class="swatch-line dashed" style="color:var(--g0)"></span><span style="color:var(--text-mid)">Per-group OLS fit (free slopes)</span></div>
+        <div class="legend-item" style="color:var(--g0)"><span class="swatch-line" style="background:var(--g0)"></span><span style="color:var(--text-mid)">ANCOVA fit (parallel / pooled slope)</span></div>
+        <div class="legend-item"><span class="swatch" style="background:var(--accent)"></span>Covariate grand mean (X̄)</div>
+      </div>
+      <div class="narrative" id="scatter-narrative"></div>
+      <div class="try-this">Compare the dashed and solid lines. When they closely overlap, the homogeneity-of-slopes assumption holds well. When the dashed lines fan apart or cross, the solid (ANCOVA) lines are misrepresenting the data — the "adjusted difference" depends on where you measure it.</div>
+    </div>
+
+    <div class="card">
+      <h2>Variance Partitioning <span class="badge">SS as % of total</span></h2>
+      <div class="section-intro"><strong>What this shows:</strong> The total variance in Y (SS<sub>Total</sub>) is decomposed into components, shown as proportions of the whole bar. The <strong>top bar (ANOVA)</strong> splits variance into just two pieces: between-groups and within-group error. The <strong>bottom bar (ANCOVA)</strong> further splits the variance by carving out a covariate portion. Notice how the residual (light gray) shrinks from ANOVA to ANCOVA — that's the covariate "absorbing" error variance, which is why the F ratio gets larger. The <span style="color:#9CA3AF; font-weight:600;">gray "shared" slice</span> represents variance that <em>both</em> the covariate and treatment explain (their overlap), which appears when the groups differ on the covariate.</div>
+      <div class="viz-container">
+        <svg id="variance-svg" viewBox="0 0 640 220"></svg>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><span class="swatch" style="background:var(--teal)"></span>SS<sub>covariate</sub> (unique)</div>
+        <div class="legend-item"><span class="swatch" style="background:var(--red)"></span>SS<sub>treatment</sub> (unique)</div>
+        <div class="legend-item"><span class="swatch" style="background:#9CA3AF"></span>SS<sub>shared</sub> (covariate–IV overlap)</div>
+        <div class="legend-item"><span class="swatch" style="background:#E2E8F0"></span>SS<sub>residual</sub> (unexplained error)</div>
+      </div>
+      <div class="concept-box"><strong>Key concept:</strong> The F ratio in ANCOVA = MS<sub>treatment</sub> / MS<sub>residual(ANCOVA)</sub>. Because the covariate removes variance from the denominator (residual), the same treatment SS produces a <em>larger</em> F. This is the statistical power advantage of ANCOVA. Try sliding the covariate slope from 0 to 3 to see the residual bar shrink and the ANCOVA F jump.</div>
+      <div class="try-this">Use the "Confounded groups" preset and examine the gray "shared" slice. This shared variance is why Type III SS for treatment in ANCOVA can be much smaller than SS<sub>between</sub> in ANOVA — the covariate and the IV are explaining some of the same variance.</div>
+    </div>
+
+    <div class="card">
+      <h2>Raw vs. Adjusted Group Means</h2>
+      <div class="section-intro"><strong>What this shows:</strong> The left pair of bars shows <strong>raw group means</strong> — the simple averages of Y in each group, which is what ANOVA tests. The right pair shows <strong>estimated marginal means</strong> (adjusted means) — what each group's Y would be if everyone had the same covariate value (X̄). Error bars show ±1 standard error. When groups are balanced on the covariate, raw and adjusted means are similar. When groups differ on the covariate, the adjusted means can shift substantially — because ANCOVA is "removing" the portion of the Y difference that's attributable to covariate imbalance.</div>
+      <div class="viz-container">
+        <svg id="means-svg" viewBox="0 0 640 230"></svg>
+      </div>
+      <div class="narrative" id="means-narrative"></div>
+      <div class="try-this">Use the "Confounded groups" preset. The raw means look very different, but the adjusted means are much closer — revealing that the apparent treatment effect was largely driven by the groups having different baseline covariate levels. This is exactly the scenario ANCOVA was designed for.</div>
+    </div>
+
+    <div class="card">
+      <h2>Inferential Results</h2>
+      <div class="section-intro"><strong>What this shows:</strong> A side-by-side comparison of the ANOVA source table (ignoring the covariate), the ANCOVA source table (using Type III SS), and the interaction test for the homogeneity-of-slopes assumption. Green p-values are significant at α = .05; gray are not. <strong>The key comparison:</strong> look at the Treatment row in ANOVA vs. the Treatment | Covariate row in ANCOVA — the difference in F values and p-values shows you exactly what the covariate bought you.</div>
+      <table class="stats-table" id="stats-table">
+        <thead>
+          <tr><th>Source</th><th>SS</th><th>df</th><th>MS</th><th>F</th><th>p</th><th>η²<sub>p</sub></th></tr>
+        </thead>
+        <tbody id="stats-body"></tbody>
+      </table>
+      <details>
+        <summary>Reading the source table — what each row tells you</summary>
+        <div class="details-content">
+          <p><strong>ANOVA: Treatment</strong> — Tests whether group means differ on Y, completely ignoring the covariate. This is the baseline: what you'd conclude if you only ran a one-way ANOVA. Compare its F and p to the ANCOVA rows below to see how much the covariate changes the picture.</p>
+          <p><strong>ANOVA: Error</strong> — All unexplained variance. This is the denominator of the ANOVA F ratio. In ANCOVA, the covariate will shrink this pool.</p>
+          <p><strong>ANCOVA: Covariate</strong> — Tests whether the covariate predicts Y <em>after accounting for group</em> (Type III). A large F here means the covariate is absorbing substantial error variance — which is what makes ANCOVA more powerful than ANOVA.</p>
+          <p><strong>ANCOVA: Treatment | Covariate</strong> — <em>This is the test of primary interest.</em> It asks: do groups differ on Y after statistically removing the covariate's influence? The ηp² here reflects the proportion of <em>remaining</em> (post-covariate) variance explained by the treatment.</p>
+          <p><strong>IV × Covariate interaction</strong> — Tests the homogeneity-of-regression-slopes assumption. A significant result (p &lt; .05) means the treatment effect changes depending on where a participant falls on the covariate. If this is significant, the single ANCOVA "adjusted difference" is misleading — you'd need to model the interaction explicitly or consider a multilevel approach.</p>
+        </div>
+      </details>
+      <details>
+        <summary>Understanding η²<sub>p</sub> (partial eta-squared)</summary>
+        <div class="details-content">
+          <p><strong>ηp² = SS<sub>effect</sub> / (SS<sub>effect</sub> + SS<sub>error</sub>)</strong>. It tells you the proportion of variance explained by an effect <em>relative to that effect plus error</em>, not relative to total variance. This means ηp² values from different rows of the same table don't add up to 1.0 — each is computed from its own denominator. Benchmarks (Cohen, 1988): .01 = small, .06 = medium, .14 = large.</p>
+        </div>
+      </details>
+      <div class="try-this">With the "Ideal ANCOVA" preset, compare the ANOVA Treatment F to the ANCOVA Treatment|Covariate F. The ANCOVA F is larger because the covariate shrank the error term. Now switch to "Pure ANOVA" (covariate slope = 0) and they become nearly identical — confirming that without a useful covariate, ANCOVA offers no advantage.</div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  ANCOVA Explorer · EPY 8214 · Elaine Wei, Ph.D.<br>
+  <span style="font-size:11px;">All statistics are computed in real time using OLS model comparison (Type III SS). F-to-p conversion uses the regularized incomplete beta function. This is the same math your software runs — ANOVA, ANCOVA, and regression are all special cases of the General Linear Model: <em>Y = b₀ + b₁X₁ + b₂X₂ + … + ε</em>.</span>
+</footer>
+
+<script>
+/* =========================================================
+   ANCOVA EXPLORER — Statistical engine + visualization
+   ========================================================= */
+
+/* ---------- Seeded RNG (mulberry32) ---------- */
+let rngSeed = 20260415;
+function mulberry32(a) {
+  return function() {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rng = mulberry32(rngSeed);
+
+function randNormal(m, sd) {
+  const u1 = Math.max(rng(), 1e-12), u2 = rng();
+  const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+  return m + z * sd;
+}
+
+/* ---------- Stats helpers ---------- */
+const sum = a => a.reduce((s,x) => s+x, 0);
+const mean = a => sum(a) / a.length;
+const sqr = x => x*x;
+
+function transpose(A) { return A[0].map((_,j) => A.map(r => r[j])); }
+
+function multiply(A, B) {
+  const n = A.length, m = B[0].length, p = B.length;
+  const C = Array.from({length:n}, () => Array(m).fill(0));
+  for (let i = 0; i < n; i++)
+    for (let k = 0; k < p; k++) {
+      const aik = A[i][k];
+      for (let j = 0; j < m; j++) C[i][j] += aik * B[k][j];
+    }
+  return C;
+}
+
+function matVec(A, v) { return A.map(r => r.reduce((s,a,i) => s+a*v[i], 0)); }
+
+function inverse(A) {
+  const n = A.length;
+  const M = A.map((r,i) => [...r, ...Array(n).fill(0).map((_,j) => i===j?1:0)]);
+  for (let i = 0; i < n; i++) {
+    let pr = i;
+    for (let k = i+1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[pr][i])) pr = k;
+    [M[i], M[pr]] = [M[pr], M[i]];
+    const p = M[i][i];
+    if (Math.abs(p) < 1e-12) throw new Error("Singular");
+    for (let j = 0; j < 2*n; j++) M[i][j] /= p;
+    for (let k = 0; k < n; k++) if (k !== i) {
+      const f = M[k][i];
+      for (let j = 0; j < 2*n; j++) M[k][j] -= f * M[i][j];
+    }
+  }
+  return M.map(r => r.slice(n));
+}
+
+function ols(X, y) {
+  const Xt = transpose(X);
+  const XtX = multiply(Xt, X);
+  const Xty = matVec(Xt, y);
+  const beta = matVec(inverse(XtX), Xty);
+  const yhat = X.map(r => r.reduce((s,x,i) => s+x*beta[i], 0));
+  const resid = y.map((yi,i) => yi - yhat[i]);
+  const ssResid = resid.reduce((s,e) => s+e*e, 0);
+  return { beta, yhat, resid, ssResid };
+}
+
+/* ---------- F p-value via regularized incomplete beta ---------- */
+function lngamma(z) {
+  const g = [76.18009172947146, -86.50532032941677, 24.01409824083091,
+             -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5];
+  let y = z, tmp = z + 5.5;
+  tmp -= (z + 0.5) * Math.log(tmp);
+  let ser = 1.000000000190015;
+  for (let j = 0; j < 6; j++) ser += g[j] / ++y;
+  return -tmp + Math.log(2.5066282746310005 * ser / z);
+}
+
+function betacf(x, a, b) {
+  const MAXIT = 200, EPS = 3e-10, FPMIN = 1e-30;
+  const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap;
+  if (Math.abs(d) < FPMIN) d = FPMIN;
+  d = 1 / d;
+  let h = d;
+  for (let m = 1; m <= MAXIT; m++) {
+    const m2 = 2*m;
+    let aa = m*(b-m)*x / ((qam+m2)*(a+m2));
+    d = 1+aa*d; if (Math.abs(d)<FPMIN) d=FPMIN;
+    c = 1+aa/c; if (Math.abs(c)<FPMIN) c=FPMIN;
+    d = 1/d; h *= d*c;
+    aa = -(a+m)*(qab+m)*x / ((a+m2)*(qap+m2));
+    d = 1+aa*d; if (Math.abs(d)<FPMIN) d=FPMIN;
+    c = 1+aa/c; if (Math.abs(c)<FPMIN) c=FPMIN;
+    d = 1/d;
+    const del = d*c; h *= del;
+    if (Math.abs(del-1) < EPS) return h;
+  }
+  return h;
+}
+
+function ibeta(x, a, b) {
+  if (x <= 0) return 0;
+  if (x >= 1) return 1;
+  const bt = Math.exp(lngamma(a+b) - lngamma(a) - lngamma(b) + a*Math.log(x) + b*Math.log(1-x));
+  if (x < (a+1)/(a+b+2)) return bt * betacf(x, a, b) / a;
+  return 1 - bt * betacf(1-x, b, a) / b;
+}
+
+function pF(F, df1, df2) {
+  if (!isFinite(F) || F <= 0) return 1;
+  return ibeta(df2 / (df2 + df1*F), df2/2, df1/2);
+}
+
+/* ---------- Data generation ---------- */
+function generateData(p) {
+  const data = [];
+  for (let g = 0; g < 2; g++) {
+    const xMean = (g - 0.5) * p.covdiff;
+    const intercept = g * p.treatment;
+    const slope = p.slope + (g - 0.5) * p.hetero;
+    for (let i = 0; i < p.n; i++) {
+      const x = randNormal(xMean, 1);
+      const y = intercept + slope * x + randNormal(0, p.noise);
+      data.push({ group: g, x, y });
+    }
+  }
+  return data;
+}
+
+/* ---------- Fit all models, compute all statistics ---------- */
+function analyze(data) {
+  const n = data.length;
+  const y = data.map(d => d.y);
+  const x = data.map(d => d.x);
+  const g = data.map(d => d.group);
+  const ybar = mean(y), xbar = mean(x);
+
+  const X_null   = data.map(() => [1]);
+  const X_anova  = data.map((_,i) => [1, g[i]]);
+  const X_covo   = data.map((_,i) => [1, x[i]]);
+  const X_ancova = data.map((_,i) => [1, x[i], g[i]]);
+  const X_full   = data.map((_,i) => [1, x[i], g[i], x[i]*g[i]]);
+
+  const SS_total = y.reduce((s,yi) => s + sqr(yi - ybar), 0);
+  const r_anova  = ols(X_anova, y);
+  const r_covo   = ols(X_covo, y);
+  const r_anc    = ols(X_ancova, y);
+  const r_full   = ols(X_full, y);
+
+  const SS_between_anova = SS_total - r_anova.ssResid;
+  const SS_cov_unique    = r_anova.ssResid - r_anc.ssResid;
+  const SS_treat_unique  = r_covo.ssResid - r_anc.ssResid;
+  const SS_interaction   = r_anc.ssResid - r_full.ssResid;
+  const SS_shared = Math.max(0,
+    SS_total - SS_cov_unique - SS_treat_unique - r_anc.ssResid);
+
+  const df_anova_resid = n - 2;
+  const df_anc_resid = n - 3;
+  const df_full_resid = n - 4;
+
+  const MSE_anova = r_anova.ssResid / df_anova_resid;
+  const MSE_anc   = r_anc.ssResid / df_anc_resid;
+  const MSE_full  = r_full.ssResid / df_full_resid;
+
+  const F_anova_treat = (SS_between_anova / 1) / MSE_anova;
+  const F_anc_cov     = (SS_cov_unique / 1) / MSE_anc;
+  const F_anc_treat   = (SS_treat_unique / 1) / MSE_anc;
+  const F_int         = (SS_interaction / 1) / MSE_full;
+
+  const p_anova_treat = pF(F_anova_treat, 1, df_anova_resid);
+  const p_anc_cov     = pF(F_anc_cov, 1, df_anc_resid);
+  const p_anc_treat   = pF(F_anc_treat, 1, df_anc_resid);
+  const p_int         = pF(F_int, 1, df_full_resid);
+
+  const eta_anova_treat = SS_between_anova / (SS_between_anova + r_anova.ssResid);
+  const eta_anc_cov     = SS_cov_unique / (SS_cov_unique + r_anc.ssResid);
+  const eta_anc_treat   = SS_treat_unique / (SS_treat_unique + r_anc.ssResid);
+
+  // Groups
+  const g0 = data.filter(d => d.group === 0);
+  const g1 = data.filter(d => d.group === 1);
+  const rawMean0 = mean(g0.map(d => d.y));
+  const rawMean1 = mean(g1.map(d => d.y));
+  const rawSE0 = Math.sqrt(g0.reduce((s,d) => s+sqr(d.y-rawMean0),0) / (g0.length-1) / g0.length);
+  const rawSE1 = Math.sqrt(g1.reduce((s,d) => s+sqr(d.y-rawMean1),0) / (g1.length-1) / g1.length);
+
+  const [b0, b1, b2] = r_anc.beta;
+  const adjMean0 = b0 + b1 * xbar;
+  const adjMean1 = b0 + b1 * xbar + b2;
+
+  const xbar0 = mean(g0.map(d => d.x));
+  const xbar1 = mean(g1.map(d => d.x));
+  const SSxx_within = g0.reduce((s,d) => s+sqr(d.x-xbar0),0) + g1.reduce((s,d) => s+sqr(d.x-xbar1),0);
+  const adjSE0 = Math.sqrt(MSE_anc * (1/g0.length + sqr(xbar0 - xbar) / SSxx_within));
+  const adjSE1 = Math.sqrt(MSE_anc * (1/g1.length + sqr(xbar1 - xbar) / SSxx_within));
+
+  // Per-group independent slopes
+  const fitG = grp => {
+    const X = grp.map(d => [1, d.x]);
+    return ols(X, grp.map(d => d.y)).beta;
+  };
+  const betaG0 = fitG(g0);
+  const betaG1 = fitG(g1);
+
+  // Correlation of x and y overall
+  const sdx = Math.sqrt(x.reduce((s,v)=>s+sqr(v-xbar),0)/(n-1));
+  const sdy = Math.sqrt(y.reduce((s,v)=>s+sqr(v-ybar),0)/(n-1));
+  const covxy = x.reduce((s,xi,i)=>s+(xi-xbar)*(y[i]-ybar),0)/(n-1);
+  const corr = covxy / (sdx * sdy);
+
+  return {
+    n, xbar, ybar,
+    xbar0, xbar1,
+    rawMean0, rawMean1, rawSE0, rawSE1,
+    adjMean0, adjMean1, adjSE0, adjSE1,
+    SS_total, SS_between_anova, SS_cov_unique, SS_treat_unique, SS_interaction, SS_shared,
+    SS_resid_anova: r_anova.ssResid, SS_resid_anc: r_anc.ssResid, SS_resid_full: r_full.ssResid,
+    df_anova_resid, df_anc_resid, df_full_resid,
+    MSE_anova, MSE_anc, MSE_full,
+    F_anova_treat, F_anc_cov, F_anc_treat, F_int,
+    p_anova_treat, p_anc_cov, p_anc_treat, p_int,
+    eta_anova_treat, eta_anc_cov, eta_anc_treat,
+    beta_anc: r_anc.beta, beta_full: r_full.beta,
+    betaG0, betaG1,
+    corr,
+    g0, g1,
+  };
+}
+
+/* =========================================================
+   RENDERING
+   ========================================================= */
+
+function fmt(v, d = 2) {
+  if (!isFinite(v)) return "—";
+  return v.toFixed(d);
+}
+function fmtP(p) {
+  if (p < 0.001) return "< .001";
+  return p.toFixed(3).replace(/^0/, "");
+}
+function sigClass(p) { return p < 0.05 ? "sig" : "ns"; }
+
+/* ---------- Scatter ---------- */
+function renderScatter(data, r) {
+  const svg = document.getElementById("scatter-svg");
+  const W = 640, H = 400;
+  const m = { t: 16, r: 20, b: 44, l: 54 };
+  const w = W - m.l - m.r, h = H - m.t - m.b;
+
+  const xs = data.map(d => d.x), ys = data.map(d => d.y);
+  let xMin = Math.min(...xs), xMax = Math.max(...xs);
+  let yMin = Math.min(...ys), yMax = Math.max(...ys);
+  const xPad = (xMax - xMin) * 0.08 || 0.5;
+  const yPad = (yMax - yMin) * 0.08 || 0.5;
+  xMin -= xPad; xMax += xPad;
+  yMin -= yPad; yMax += yPad;
+
+  const sx = v => m.l + (v - xMin) / (xMax - xMin) * w;
+  const sy = v => m.t + h - (v - yMin) / (yMax - yMin) * h;
+
+  const parts = [];
+  // Grid
+  const xTicks = niceTicks(xMin, xMax, 6);
+  const yTicks = niceTicks(yMin, yMax, 6);
+  xTicks.forEach(t => {
+    parts.push(`<line class="grid-line" x1="${sx(t)}" y1="${m.t}" x2="${sx(t)}" y2="${m.t+h}"/>`);
+    parts.push(`<text class="axis-label" x="${sx(t)}" y="${m.t+h+14}" text-anchor="middle">${fmt(t,1)}</text>`);
+  });
+  yTicks.forEach(t => {
+    parts.push(`<line class="grid-line" x1="${m.l}" y1="${sy(t)}" x2="${m.l+w}" y2="${sy(t)}"/>`);
+    parts.push(`<text class="axis-label" x="${m.l-6}" y="${sy(t)+3}" text-anchor="end">${fmt(t,1)}</text>`);
+  });
+
+  // Axes
+  parts.push(`<line class="axis-line" x1="${m.l}" y1="${m.t+h}" x2="${m.l+w}" y2="${m.t+h}"/>`);
+  parts.push(`<line class="axis-line" x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+h}"/>`);
+
+  // Vertical line at grand mean of X
+  const xgx = sx(r.xbar);
+  parts.push(`<line x1="${xgx}" y1="${m.t}" x2="${xgx}" y2="${m.t+h}" stroke="#D97706" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.55"/>`);
+  parts.push(`<text x="${xgx}" y="${m.t-4}" text-anchor="middle" fill="#D97706" font-size="10.5" font-weight="600">X̄</text>`);
+
+  // ANCOVA parallel lines
+  const [b0, b1, b2] = r.beta_anc;
+  const drawLine = (intercept, color, thick, dash) => {
+    const y1v = intercept + b1*xMin, y2v = intercept + b1*xMax;
+    const attrs = dash ? `stroke-dasharray="${dash}"` : "";
+    parts.push(`<line x1="${sx(xMin)}" y1="${sy(y1v)}" x2="${sx(xMax)}" y2="${sy(y2v)}" stroke="${color}" stroke-width="${thick}" ${attrs} stroke-linecap="round"/>`);
+  };
+
+  // Per-group independent fits (dashed thin)
+  const drawFreeLine = (beta, grp, color) => {
+    const gx = grp.map(d => d.x);
+    const x1 = Math.min(...gx), x2 = Math.max(...gx);
+    const y1v = beta[0] + beta[1]*x1, y2v = beta[0] + beta[1]*x2;
+    parts.push(`<line x1="${sx(x1)}" y1="${sy(y1v)}" x2="${sx(x2)}" y2="${sy(y2v)}" stroke="${color}" stroke-width="1.6" stroke-dasharray="4,3" opacity="0.65" stroke-linecap="round"/>`);
+  };
+  drawFreeLine(r.betaG0, r.g0, "#2D4A7A");
+  drawFreeLine(r.betaG1, r.g1, "#D97706");
+
+  // ANCOVA parallel (solid)
+  drawLine(b0, "#2D4A7A", 2.5);
+  drawLine(b0 + b2, "#D97706", 2.5);
+
+  // Points
+  const colors = ["#2D4A7A", "#D97706"];
+  data.forEach(d => {
+    parts.push(`<circle cx="${sx(d.x)}" cy="${sy(d.y)}" r="3.5" fill="${colors[d.group]}" fill-opacity="0.7" stroke="white" stroke-width="0.6"/>`);
+  });
+
+  // Markers for adjusted means at X̄
+  const ay0 = sy(r.adjMean0), ay1 = sy(r.adjMean1);
+  parts.push(`<line x1="${xgx-6}" y1="${ay0}" x2="${xgx+6}" y2="${ay0}" stroke="#2D4A7A" stroke-width="3.5" stroke-linecap="round"/>`);
+  parts.push(`<line x1="${xgx-6}" y1="${ay1}" x2="${xgx+6}" y2="${ay1}" stroke="#D97706" stroke-width="3.5" stroke-linecap="round"/>`);
+
+  // Double-arrow showing adjusted gap
+  const midY = (ay0 + ay1) / 2;
+  parts.push(`<line x1="${xgx+14}" y1="${ay0}" x2="${xgx+14}" y2="${ay1}" stroke="#1B2A4A" stroke-width="1.2"/>`);
+  parts.push(`<text x="${xgx+18}" y="${midY+4}" fill="#1B2A4A" font-size="11" font-weight="600">Δ = ${fmt(Math.abs(r.adjMean1 - r.adjMean0))}</text>`);
+
+  // Axis titles
+  parts.push(`<text class="axis-title" x="${m.l + w/2}" y="${H - 6}" text-anchor="middle">Covariate (X)</text>`);
+  parts.push(`<text class="axis-title" x="16" y="${m.t + h/2}" text-anchor="middle" transform="rotate(-90, 16, ${m.t + h/2})">Outcome (Y)</text>`);
+
+  svg.innerHTML = parts.join("");
+}
+
+function niceTicks(lo, hi, target = 6) {
+  const range = hi - lo;
+  const raw = range / target;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const norm = raw / mag;
+  let step;
+  if (norm < 1.5) step = 1;
+  else if (norm < 3) step = 2;
+  else if (norm < 7) step = 5;
+  else step = 10;
+  step *= mag;
+  const start = Math.ceil(lo / step) * step;
+  const out = [];
+  for (let v = start; v <= hi + 1e-9; v += step) out.push(v);
+  return out;
+}
+
+/* ---------- Variance partition bars ---------- */
+function renderVariance(r) {
+  const svg = document.getElementById("variance-svg");
+  const W = 640, H = 220;
+  const m = { t: 30, r: 24, b: 30, l: 88 };
+  const w = W - m.l - m.r;
+  const barH = 40, gap = 50;
+
+  const total = r.SS_total;
+  const pct = v => (v / total) * 100;
+
+  // ANOVA: between, residual (no covariate, no shared)
+  const anova = [
+    { v: r.SS_between_anova, color: "#B91C1C", label: "SS_between" },
+    { v: r.SS_resid_anova,   color: "#E2E8F0", label: "SS_within" },
+  ];
+
+  // ANCOVA: covariate unique, shared, treatment unique, residual
+  const ancova = [
+    { v: r.SS_cov_unique,   color: "#1A8A7D", label: "SS_cov" },
+    { v: r.SS_shared,       color: "#9CA3AF", label: "SS_shared" },
+    { v: r.SS_treat_unique, color: "#B91C1C", label: "SS_treat" },
+    { v: r.SS_resid_anc,    color: "#E2E8F0", label: "SS_resid" },
+  ];
+
+  const parts = [];
+
+  const drawBar = (items, y, title) => {
+    parts.push(`<text class="axis-title" x="${m.l - 8}" y="${y + barH/2 + 4}" text-anchor="end">${title}</text>`);
+    let cx = m.l;
+    items.forEach(it => {
+      const segW = (it.v / total) * w;
+      if (segW > 0.5) {
+        parts.push(`<rect x="${cx}" y="${y}" width="${segW}" height="${barH}" fill="${it.color}"/>`);
+        if (segW > 50) {
+          const textColor = (it.color === "#E2E8F0" || it.color === "#9CA3AF") ? "#1E293B" : "white";
+          parts.push(`<text x="${cx + segW/2}" y="${y + barH/2 + 4}" text-anchor="middle" fill="${textColor}" font-size="11" font-weight="600">${fmt(pct(it.v),0)}%</text>`);
+        }
+      }
+      cx += segW;
+    });
+    // outer frame
+    parts.push(`<rect x="${m.l}" y="${y}" width="${w}" height="${barH}" fill="none" stroke="#CBD5E1" stroke-width="0.8"/>`);
+  };
+
+  // Scale ticks (0/25/50/75/100)
+  for (let p = 0; p <= 100; p += 25) {
+    const xp = m.l + (p/100) * w;
+    parts.push(`<line x1="${xp}" y1="${m.t - 4}" x2="${xp}" y2="${m.t + 2*barH + gap + 4}" stroke="#CBD5E1" stroke-width="0.5" stroke-dasharray="2,3"/>`);
+    parts.push(`<text x="${xp}" y="${m.t - 8}" text-anchor="middle" fill="#94A3B8" font-size="10">${p}%</text>`);
+  }
+
+  drawBar(anova, m.t, "ANOVA");
+  drawBar(ancova, m.t + barH + gap, "ANCOVA");
+
+  // Bottom summary
+  parts.push(`<text x="${m.l}" y="${H - 10}" fill="#475569" font-size="11">ANOVA error: ${fmt(pct(r.SS_resid_anova),1)}% · ANCOVA error: ${fmt(pct(r.SS_resid_anc),1)}% · reduction = ${fmt(pct(r.SS_resid_anova) - pct(r.SS_resid_anc), 1)}%</text>`);
+
+  svg.innerHTML = parts.join("");
+}
+
+/* ---------- Means comparison ---------- */
+function renderMeans(r) {
+  const svg = document.getElementById("means-svg");
+  const W = 640, H = 230;
+  const m = { t: 20, r: 20, b: 44, l: 54 };
+  const w = W - m.l - m.r, h = H - m.t - m.b;
+
+  const bars = [
+    { label: "Raw", sub: "Group 0", v: r.rawMean0, se: r.rawSE0, color: "#2D4A7A", group: "raw" },
+    { label: "Raw", sub: "Group 1", v: r.rawMean1, se: r.rawSE1, color: "#D97706", group: "raw" },
+    { label: "Adjusted", sub: "Group 0", v: r.adjMean0, se: r.adjSE0, color: "#2D4A7A", group: "adj" },
+    { label: "Adjusted", sub: "Group 1", v: r.adjMean1, se: r.adjSE1, color: "#D97706", group: "adj" },
+  ];
+
+  const values = bars.flatMap(b => [b.v - 2*b.se, b.v + 2*b.se]);
+  let yMin = Math.min(...values), yMax = Math.max(...values);
+  const ypad = (yMax - yMin) * 0.15 || 1;
+  yMin -= ypad; yMax += ypad;
+
+  const sy = v => m.t + h - (v - yMin) / (yMax - yMin) * h;
+
+  // Layout: 2 groups with 2 bars each, gap between
+  const groupW = w * 0.42;
+  const groupGap = w * 0.16;
+  const barW = (groupW - 20) / 2 - 8;
+
+  const parts = [];
+
+  // Y grid
+  const yTicks = niceTicks(yMin, yMax, 5);
+  yTicks.forEach(t => {
+    parts.push(`<line class="grid-line" x1="${m.l}" y1="${sy(t)}" x2="${m.l+w}" y2="${sy(t)}"/>`);
+    parts.push(`<text class="axis-label" x="${m.l-6}" y="${sy(t)+3}" text-anchor="end">${fmt(t,1)}</text>`);
+  });
+  parts.push(`<line class="axis-line" x1="${m.l}" y1="${m.t+h}" x2="${m.l+w}" y2="${m.t+h}"/>`);
+  parts.push(`<line class="axis-line" x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+h}"/>`);
+
+  // Reference line at 0
+  if (yMin < 0 && yMax > 0) {
+    parts.push(`<line x1="${m.l}" y1="${sy(0)}" x2="${m.l+w}" y2="${sy(0)}" stroke="#94A3B8" stroke-width="0.8"/>`);
+  }
+
+  // Group positions
+  const groupStarts = [m.l + (w - 2*groupW - groupGap) / 2, m.l + (w - 2*groupW - groupGap) / 2 + groupW + groupGap];
+  const labels = ["Raw Means", "Adjusted Means (at X̄)"];
+
+  [0, 1].forEach(gi => {
+    const base = groupStarts[gi];
+    // Group label
+    parts.push(`<text x="${base + groupW/2}" y="${H - 22}" text-anchor="middle" fill="#1B2A4A" font-size="12" font-weight="600">${labels[gi]}</text>`);
+
+    [0, 1].forEach(bi => {
+      const b = bars[gi*2 + bi];
+      const cx = base + 10 + bi * (barW + 16);
+      const topY = sy(Math.max(b.v, 0));
+      const botY = sy(Math.min(b.v, 0));
+      parts.push(`<rect x="${cx}" y="${topY}" width="${barW}" height="${botY - topY}" fill="${b.color}" fill-opacity="0.85"/>`);
+      // SE whiskers (±1 SE)
+      const hiY = sy(b.v + b.se), loY = sy(b.v - b.se);
+      const midX = cx + barW/2;
+      parts.push(`<line x1="${midX}" y1="${hiY}" x2="${midX}" y2="${loY}" stroke="#1B2A4A" stroke-width="1.2"/>`);
+      parts.push(`<line x1="${midX-5}" y1="${hiY}" x2="${midX+5}" y2="${hiY}" stroke="#1B2A4A" stroke-width="1.2"/>`);
+      parts.push(`<line x1="${midX-5}" y1="${loY}" x2="${midX+5}" y2="${loY}" stroke="#1B2A4A" stroke-width="1.2"/>`);
+      // Value label
+      parts.push(`<text x="${midX}" y="${hiY - 6}" text-anchor="middle" fill="#1E293B" font-size="10.5" font-weight="600">${fmt(b.v, 2)}</text>`);
+      // Sub label (group)
+      parts.push(`<text x="${midX}" y="${H - 38}" text-anchor="middle" fill="#475569" font-size="10">${b.sub}</text>`);
+    });
+  });
+
+  // Y-axis title
+  parts.push(`<text class="axis-title" x="16" y="${m.t + h/2}" text-anchor="middle" transform="rotate(-90, 16, ${m.t + h/2})">Outcome (Y)</text>`);
+
+  svg.innerHTML = parts.join("");
+}
+
+/* ---------- Stats table ---------- */
+function renderStats(r) {
+  const body = document.getElementById("stats-body");
+  const rows = [];
+
+  rows.push(`<tr class="section"><td colspan="7">ANOVA (ignores covariate)</td></tr>`);
+  rows.push(`<tr>
+    <td>Treatment</td>
+    <td>${fmt(r.SS_between_anova, 1)}</td><td>1</td>
+    <td>${fmt(r.SS_between_anova, 1)}</td>
+    <td>${fmt(r.F_anova_treat, 2)}</td>
+    <td class="${sigClass(r.p_anova_treat)}">${fmtP(r.p_anova_treat)}</td>
+    <td>${fmt(r.eta_anova_treat, 3)}</td>
+  </tr>`);
+  rows.push(`<tr>
+    <td style="color:var(--text-light)">Error</td>
+    <td>${fmt(r.SS_resid_anova, 1)}</td>
+    <td>${r.df_anova_resid}</td>
+    <td>${fmt(r.MSE_anova, 2)}</td>
+    <td></td><td></td><td></td>
+  </tr>`);
+
+  rows.push(`<tr class="section"><td colspan="7" class="ancova">ANCOVA (Type III SS)</td></tr>`);
+  rows.push(`<tr>
+    <td>Covariate</td>
+    <td>${fmt(r.SS_cov_unique, 1)}</td><td>1</td>
+    <td>${fmt(r.SS_cov_unique, 1)}</td>
+    <td>${fmt(r.F_anc_cov, 2)}</td>
+    <td class="${sigClass(r.p_anc_cov)}">${fmtP(r.p_anc_cov)}</td>
+    <td>${fmt(r.eta_anc_cov, 3)}</td>
+  </tr>`);
+  rows.push(`<tr>
+    <td>Treatment | Covariate</td>
+    <td>${fmt(r.SS_treat_unique, 1)}</td><td>1</td>
+    <td>${fmt(r.SS_treat_unique, 1)}</td>
+    <td>${fmt(r.F_anc_treat, 2)}</td>
+    <td class="${sigClass(r.p_anc_treat)}">${fmtP(r.p_anc_treat)}</td>
+    <td>${fmt(r.eta_anc_treat, 3)}</td>
+  </tr>`);
+  rows.push(`<tr>
+    <td style="color:var(--text-light)">Error</td>
+    <td>${fmt(r.SS_resid_anc, 1)}</td>
+    <td>${r.df_anc_resid}</td>
+    <td>${fmt(r.MSE_anc, 2)}</td>
+    <td></td><td></td><td></td>
+  </tr>`);
+
+  rows.push(`<tr class="section"><td colspan="7" class="interaction">Homogeneity-of-slopes test (IV × Covariate)</td></tr>`);
+  rows.push(`<tr>
+    <td>IV × Covariate</td>
+    <td>${fmt(r.SS_interaction, 1)}</td><td>1</td>
+    <td>${fmt(r.SS_interaction, 1)}</td>
+    <td>${fmt(r.F_int, 2)}</td>
+    <td class="${sigClass(r.p_int)}">${fmtP(r.p_int)}</td>
+    <td>—</td>
+  </tr>`);
+
+  body.innerHTML = rows.join("");
+}
+
+/* ---------- Narratives ---------- */
+function renderNarratives(p, r) {
+  // Scatter narrative
+  const adjGap = r.adjMean1 - r.adjMean0;
+  const rawGap = r.rawMean1 - r.rawMean0;
+  const covCorr = r.corr;
+  const scatterEl = document.getElementById("scatter-narrative");
+  scatterEl.innerHTML =
+    `<strong>What you're seeing.</strong> Observed raw difference = ${fmt(rawGap)}; ` +
+    `ANCOVA-adjusted difference at X̄ = ${fmt(adjGap)}. ` +
+    `Covariate–outcome correlation (pooled) = ${fmt(covCorr, 2)}. ` +
+    (Math.abs(rawGap - adjGap) > 0.5
+      ? `The covariate pulled the raw gap noticeably toward the adjusted value — the groups differ on the covariate, so part of the raw difference was actually covariate-driven.`
+      : `Raw and adjusted gaps agree closely because the groups have similar covariate means (the independence assumption is roughly met).`);
+
+  // Means narrative
+  const meansEl = document.getElementById("means-narrative");
+  meansEl.innerHTML =
+    `<strong>Why raw and adjusted can differ.</strong> Raw means describe each group as observed. ` +
+    `Adjusted means (estimated marginal means) describe what each group's mean would be ` +
+    `if every participant had the same value on the covariate — specifically, the grand mean (X̄ = ${fmt(r.xbar, 2)}). ` +
+    `Error bars show ±1 SE.`;
+
+  // Assumption alerts
+  const pHetero = r.p_int;
+  const pCov = (function() {
+    // Quick test: covariate mean diff via t-test
+    const xs0 = r.g0.map(d => d.x), xs1 = r.g1.map(d => d.x);
+    const m0 = mean(xs0), m1 = mean(xs1);
+    const v0 = xs0.reduce((s,v)=>s+sqr(v-m0),0)/(xs0.length-1);
+    const v1 = xs1.reduce((s,v)=>s+sqr(v-m1),0)/(xs1.length-1);
+    const sp2 = ((xs0.length-1)*v0 + (xs1.length-1)*v1) / (xs0.length + xs1.length - 2);
+    const se = Math.sqrt(sp2 * (1/xs0.length + 1/xs1.length));
+    if (se < 1e-9) return 1;
+    const t = (m1 - m0) / se;
+    const F = t*t;
+    return pF(F, 1, xs0.length + xs1.length - 2);
+  })();
+
+  const aH = document.getElementById("alert-hetero");
+  const aC = document.getElementById("alert-covdiff");
+  const aOK = document.getElementById("alert-ok");
+  const sgHetero = document.getElementById("sg-hetero");
+  const sgCovdiff = document.getElementById("sg-covdiff");
+
+  aH.classList.toggle("active", pHetero < 0.05);
+  aC.classList.toggle("active", pCov < 0.05);
+  sgHetero.classList.toggle("violated", pHetero < 0.05);
+  sgCovdiff.classList.toggle("violated", pCov < 0.05);
+
+  document.getElementById("hetero-detail").textContent =
+    ` Interaction p = ${fmtP(pHetero)}. The covariate relates to Y differently in each group — the single adjusted-means estimate is not a coherent summary of the treatment effect.`;
+  document.getElementById("covdiff-detail").textContent =
+    ` Covariate differs across groups (p = ${fmtP(pCov)}). In a true experiment this signals a randomization failure; in observational work, ANCOVA adjustment can yield misleading causal interpretations (Lord's paradox territory).`;
+
+  aOK.classList.toggle("active", pHetero >= 0.05 && pCov >= 0.05);
+}
+
+/* =========================================================
+   STATE + EVENT WIRING
+   ========================================================= */
+
+const state = {
+  treatment: 1.5,
+  slope: 1.5,
+  hetero: 0,
+  covdiff: 0,
+  noise: 2.0,
+  n: 30,
+};
+
+const presets = {
+  ideal:    { treatment: 1.5, slope: 1.8, hetero: 0,   covdiff: 0,   noise: 2.0, n: 30 },
+  weak:     { treatment: 1.5, slope: 0.3, hetero: 0,   covdiff: 0,   noise: 2.0, n: 30 },
+  confound: { treatment: 1.5, slope: 1.8, hetero: 0,   covdiff: 1.5, noise: 2.0, n: 30 },
+  hetero:   { treatment: 1.0, slope: 1.5, hetero: 1.6, covdiff: 0,   noise: 2.0, n: 40 },
+  null:     { treatment: 0,   slope: 2.0, hetero: 0,   covdiff: 0,   noise: 2.0, n: 30 },
+  pure:     { treatment: 1.5, slope: 0,   hetero: 0,   covdiff: 0,   noise: 2.0, n: 30 },
+};
+
+function updateSliderDisplay() {
+  document.getElementById("v-treatment").textContent = state.treatment.toFixed(2);
+  document.getElementById("v-slope").textContent = state.slope.toFixed(1);
+  document.getElementById("v-hetero").textContent = state.hetero.toFixed(1);
+  document.getElementById("v-covdiff").textContent = state.covdiff.toFixed(1);
+  document.getElementById("v-noise").textContent = state.noise.toFixed(1);
+  document.getElementById("v-n").textContent = state.n;
+
+  document.getElementById("s-treatment").value = state.treatment;
+  document.getElementById("s-slope").value = state.slope;
+  document.getElementById("s-hetero").value = state.hetero;
+  document.getElementById("s-covdiff").value = state.covdiff;
+  document.getElementById("s-noise").value = state.noise;
+  document.getElementById("s-n").value = state.n;
+}
+
+function render() {
+  rng = mulberry32(rngSeed);
+  const data = generateData(state);
+  const r = analyze(data);
+  renderScatter(data, r);
+  renderVariance(r);
+  renderMeans(r);
+  renderStats(r);
+  renderNarratives(state, r);
+}
+
+function wireEvents() {
+  const map = {
+    "s-treatment": "treatment",
+    "s-slope": "slope",
+    "s-hetero": "hetero",
+    "s-covdiff": "covdiff",
+    "s-noise": "noise",
+    "s-n": "n",
+  };
+  Object.entries(map).forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    el.addEventListener("input", () => {
+      state[key] = parseFloat(el.value);
+      updateSliderDisplay();
+      render();
+    });
+  });
+
+  document.getElementById("regenerate").addEventListener("click", () => {
+    rngSeed = Math.floor(Math.random() * 2**31);
+    render();
+  });
+
+  document.querySelectorAll(".preset-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const p = presets[btn.dataset.preset];
+      Object.assign(state, p);
+      rngSeed = Math.floor(Math.random() * 2**31);
+      updateSliderDisplay();
+      render();
+    });
+  });
+}
+
+/* Init */
+updateSliderDisplay();
+wireEvents();
+render();
+</script>
+</body>
+</html>
